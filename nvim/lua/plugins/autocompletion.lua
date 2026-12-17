@@ -2,6 +2,24 @@ return {
   "hrsh7th/nvim-cmp",
   event = { "InsertEnter", "CmdlineEnter" },
 
+  keys = {
+    {
+      "<leader>ta",
+      function()
+        local cmp = require("cmp")
+        local auto = cmp.get_config().completion.autocomplete
+        if auto == false then
+          cmp.setup({ completion = { autocomplete = { cmp.TriggerEvent.TextChanged } } })
+          vim.notify("cmp auto-complete ON")
+        else
+          cmp.setup({ completion = { autocomplete = false } })
+          vim.notify("cmp auto-complete OFF")
+        end
+      end,
+      desc = "Toggle cmp auto-complete",
+    },
+  },
+
   dependencies = {
     {
       "L3MON4D3/LuaSnip",

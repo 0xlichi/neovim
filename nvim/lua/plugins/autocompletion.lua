@@ -1,3 +1,23 @@
+local state_file = vim.fn.stdpath("state") .. "/cmp_autocomplete"
+
+local function load_auto()
+  local f = io.open(state_file, "r")
+  if not f then
+    return true -- default: auto-complete on
+  end
+  local v = f:read("*l")
+  f:close()
+  return v ~= "off"
+end
+
+local function save_auto(on)
+  local f = io.open(state_file, "w")
+  if f then
+    f:write(on and "on" or "off")
+    f:close()
+  end
+end
+
 return {
   "hrsh7th/nvim-cmp",
   event = { "InsertEnter", "CmdlineEnter" },
@@ -7,14 +27,12 @@ return {
       "<leader>ta",
       function()
         local cmp = require("cmp")
-        local auto = cmp.get_config().completion.autocomplete
-        if auto == false then
-          cmp.setup({ completion = { autocomplete = { cmp.TriggerEvent.TextChanged } } })
-          vim.notify("cmp auto-complete ON")
-        else
-          cmp.setup({ completion = { autocomplete = false } })
-          vim.notify("cmp auto-complete OFF")
-        end
+        local on = not load_auto()
+        save_auto(on)
+        cmp.setup({
+          completion = { autocomplete = on and { cmp.TriggerEvent.TextChanged } or false },
+        })
+        vim.notify("cmp auto-complete " .. (on and "ON" or "OFF"))
       end,
       desc = "Toggle cmp auto-complete",
     },
@@ -262,6 +280,7 @@ return {
 
       completion = {
         completeopt = "menu,menuone,noinsert",
+        autocomplete = load_auto() and { cmp.TriggerEvent.TextChanged } or false,
       },
 
       sorting = {

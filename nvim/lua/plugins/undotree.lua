@@ -12,10 +12,10 @@ return {
     vim.g.undotree_ShortIndicators = 1
     vim.g.undotree_RelativeTimestamp = 1
     vim.g.undotree_HelpLine = 0
-    vim.g.undotree_TreeNodeShape = "◉"
-    vim.g.undotree_TreeVertShape = "│"
-    vim.g.undotree_TreeSplitShape = "╱"
-    vim.g.undotree_TreeReturnShape = "╲"
+    vim.g.undotree_TreeNodeShape = "o"
+    vim.g.undotree_TreeVertShape = "|"
+    vim.g.undotree_TreeSplitShape = "/"
+    vim.g.undotree_TreeReturnShape = "\\"
   end,
 
   config = function()

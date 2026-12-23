@@ -1,5 +1,6 @@
 return {
   "nvim-lualine/lualine.nvim",
+  event = "VeryLazy",
   config = function()
     -- Palette
     local c = {
@@ -73,7 +74,7 @@ return {
     local file = {
       "filename",
       file_status = true,
-      path = 2, -- 0 = filename only, 1 = relative path, 2 = absolute path
+      path = 1, -- 0 = filename only, 1 = relative path, 2 = absolute path
       symbols = { modified = "  ", readonly = "  ", unnamed = "  " },
     }
 

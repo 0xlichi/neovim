@@ -2,6 +2,9 @@ return {
   "theprimeagen/harpoon",
   branch = "harpoon2",
   dependencies = { "nvim-lua/plenary.nvim", "folke/noice.nvim" },
+  key = {
+    { "<leader>hn", desc = "Cycle through harpoon list" },
+  },
   config = function()
     require("harpoon"):setup()
 

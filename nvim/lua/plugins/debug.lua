@@ -1,5 +1,14 @@
 return {
   "mfussenegger/nvim-dap",
+  keys = {
+    { "", desc = "Debug: Start/Continue" },
+    { "<F1>", desc = "Debug: Step Into" },
+    { "<F2>", desc = "Debug: Step Over" },
+    { "<F3>", desc = "Debug: Step Out" },
+    { "<F7>", desc = "Debug: Toggle Result Window" },
+    { "<leader>db", desc = "Debug: Toggle Breakpoint" },
+    { "<leader>dB", desc = "Debug: Conditional Breakpoint" },
+  },
   dependencies = {
     "rcarriga/nvim-dap-ui",
     "nvim-neotest/nvim-nio",

@@ -1,6 +1,10 @@
 return {
   "akinsho/toggleterm.nvim",
   version = "*",
+  cmd = "ToggleTerm",
+  keys = {
+    { "<leader>tt", desc = "Toggle floating terminal" },
+  },
   config = function()
     require("toggleterm").setup({
       size = function(term)

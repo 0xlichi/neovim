@@ -140,12 +140,27 @@ local function has_diagnostic_on_line(bufnr, row)
   return #vim.diagnostic.get(bufnr, { lnum = row }) > 0
 end
 
+local function set_hint_highlight()
+  vim.api.nvim_set_hl(0, "FunctionContextHint", {
+    fg = "#B3FBFE",
+    bold = true,
+  })
+end
+
+local function clear_render(winid)
+  local cache = last_render[winid]
+  if cache and cache.bufnr and vim.api.nvim_buf_is_valid(cache.bufnr) and cache.id then
+    pcall(vim.api.nvim_buf_del_extmark, cache.bufnr, ns, cache.id)
+  end
+  last_render[winid] = nil
+end
+
 local function render(winid, bufnr, row, col)
-  vim.api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
+  local cache = last_render[winid]
 
   local stack = current_function_stack(bufnr, row, col)
   if not stack or #stack == 0 then
-    last_render[winid] = nil
+    clear_render(winid)
     return
   end
 
@@ -153,23 +168,32 @@ local function render(winid, bufnr, row, col)
   for _, entry in ipairs(stack) do
     parts[#parts + 1] = entry.label .. " " .. entry.name
   end
-  local text = " " .. table.concat(parts, " -> ")
+  local gap = string.rep(" ", vim.bo[bufnr].tabstop * 4)
+  local text = gap .. "=> " .. table.concat(parts, " -> ")
 
-  -- skip extmark update only if text is identical to the last render on this row
-  local cache = last_render[winid]
-  if cache and cache.row == row and cache.text == text then
+  -- Keep the existing extmark when movement does not change its content.
+  if cache and cache.bufnr == bufnr and cache.row == row and cache.text == text then
     return
   end
-  last_render[winid] = { row = row, text = text }
+
+  if cache and cache.bufnr ~= bufnr then
+    clear_render(winid)
+    cache = nil
+  end
 
   local pos = has_diagnostic_on_line(bufnr, row) and "right_align" or "eol"
 
-  vim.api.nvim_buf_set_extmark(bufnr, ns, row, 0, {
-    virt_text = { { text, "Comment" } },
+  local opts = {
+    virt_text = { { text, "FunctionContextHint" } },
     virt_text_pos = pos,
     hl_mode = "combine",
     priority = 100,
-  })
+  }
+  if cache and cache.id then
+    opts.id = cache.id
+  end
+  local id = vim.api.nvim_buf_set_extmark(bufnr, ns, row, 0, opts)
+  last_render[winid] = { bufnr = bufnr, row = row, text = text, id = id }
 end
 
 function M.update()
@@ -182,8 +206,7 @@ function M.update()
       local bufnr = vim.api.nvim_get_current_buf()
 
       if vim.bo[bufnr].buftype ~= "" then
-        vim.api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
-        last_render[winid] = nil
+        clear_render(winid)
         return
       end
 
@@ -203,16 +226,55 @@ end
 
 function M.setup()
   local group = vim.api.nvim_create_augroup("FunctionContextHint", { clear = true })
-  vim.api.nvim_create_autocmd(
-    { "BufEnter", "CursorMoved", "CursorMovedI", "TextChanged", "TextChangedI" },
-    { group = group, callback = M.update }
-  )
+  set_hint_highlight()
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = group,
+    callback = set_hint_highlight,
+  })
+  local supported = {}
+  for ft in pairs(FT_LABELS) do
+    supported[ft] = true
+  end
+  for ft in pairs(METHOD_LABELS) do
+    supported[ft] = true
+  end
+
+  local attached = {}
+  local function attach(bufnr)
+    if attached[bufnr] then
+      return
+    end
+    attached[bufnr] = true
+    vim.api.nvim_create_autocmd(
+      { "BufEnter", "CursorMoved", "CursorMovedI", "TextChanged", "TextChangedI" },
+      { group = group, buffer = bufnr, callback = M.update }
+    )
+  end
+
+  local filetypes = vim.tbl_keys(supported)
+  vim.api.nvim_create_autocmd("FileType", {
+    group = group,
+    pattern = filetypes,
+    callback = function(ev)
+      attach(ev.buf)
+    end,
+  })
+
+  -- Tree-sitter can load after FileType for the first buffer, so include any
+  -- supported buffers that are already open when this module is initialized.
+  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(bufnr) and supported[vim.bo[bufnr].filetype] then
+      attach(bufnr)
+    end
+  end
+
   vim.api.nvim_create_autocmd("WinClosed", {
     group = group,
     callback = function(ev)
-      last_render[tonumber(ev.match)] = nil
+      clear_render(tonumber(ev.match))
     end,
   })
+  M.update()
 end
 
 return M

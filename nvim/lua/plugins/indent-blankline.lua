@@ -4,8 +4,8 @@ return {
   event = { "BufReadPre", "BufNewFile" },
   opts = {
     indent = {
-      char = "▏",
-      tab_char = "▏",
+      char = "▎",
+      tab_char = "▎",
     },
     whitespace = {
       remove_blankline_trail = true,
@@ -62,7 +62,7 @@ return {
     local ibl = require("ibl")
     local hooks = require("ibl.hooks")
     vim.api.nvim_set_hl(0, "IBLIndent", { fg = "#3b4048", nocombine = true })
-    vim.api.nvim_set_hl(0, "IBLScope", { fg = "#9C3028", nocombine = true })
+    vim.api.nvim_set_hl(0, "IBLScope", { fg = "#F64640", nocombine = true })
     opts.indent.highlight = { "IBLIndent" }
     ibl.setup(opts)
     hooks.register(hooks.type.HIGHLIGHT_SETUP, function()

@@ -3,6 +3,9 @@ return {
   dependencies = {
     "JoosepAlviste/nvim-ts-context-commentstring",
   },
+  keys = {
+    { "<C-/>", mode = { "n", "v" } },
+  },
   config = function()
     require("ts_context_commentstring").setup({
       enable_autocmd = false,

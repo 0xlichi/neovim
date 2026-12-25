@@ -24,7 +24,6 @@ require("core.snippets")
 require("lazy").setup({
   spec = {
     { import = "plugins.alpha" },
-    -- { import = "plugins.context_hint" },
     { import = "plugins.autocompletion" },
     { import = "plugins.colortheme-switcher" },
     { import = "plugins.comments" },

@@ -149,6 +149,7 @@ local WRAPPERS = set_of({
   "pointer_type",
   "slice_type",
   "array_type",
+  "type_annotation",
 })
 
 -- key: value style entries
@@ -175,7 +176,7 @@ local SEQUENCES = set_of({
 
 local ROOTS = set_of({ "document", "program", "stream", "source_file", "chunk", "translation_unit" })
 
--- key: winid, value: { bufnr, row, text, id }
+-- key: winid, value: { bufnr, text, pos, id }
 local last_render = {}
 
 local timer = vim.uv.new_timer()
@@ -208,7 +209,7 @@ local function index_in(parent, child, ft)
     end
     -- Lua's keyed fields do not take up a positional index
     local keyed_lua_field = ft == "lua" and sibling:field("name")[1] ~= nil
-    if sibling:named() and sibling:type() ~= "comment" and not keyed_lua_field then
+    if sibling:named() and not sibling:type():find("comment", 1, true) and not keyed_lua_field then
       index = index + 1
     end
   end
@@ -219,7 +220,15 @@ end
 local function owner_name(node, bufnr, ft)
   local child = node
   local parent = child:parent()
+  local position = 0 -- which value of `a, b = x, y` this is
   while parent and WRAPPERS[parent:type()] do
+    if parent:type() == "expression_list" then
+      for i = 0, parent:named_child_count() - 1 do
+        if parent:named_child(i) == child then
+          position = i
+        end
+      end
+    end
     child = parent
     parent = child:parent()
   end
@@ -254,6 +263,10 @@ local function owner_name(node, bufnr, ft)
     target = first_field(parent, { "left", "name", "pattern", "declarator" })
   end
   if target and target ~= child then
+    local ttype = target:type()
+    if ttype == "variable_list" or ttype == "expression_list" or ttype == "pattern_list" then
+      target = target:named_child(position) or target
+    end
     return clean_name(target, bufnr)
   end
 end
@@ -468,17 +481,21 @@ local function render(winid, bufnr, row, col)
   local gap = string.rep(" ", vim.bo[bufnr].tabstop * 4)
   local text = gap .. "=> " .. table.concat(parts, " -> ")
 
-  -- Keep the existing extmark when movement does not change its content.
-  if cache and cache.bufnr == bufnr and cache.row == row and cache.text == text then
-    return
-  end
-
   if cache and cache.bufnr ~= bufnr then
     clear_render(winid)
     cache = nil
   end
 
   local pos = has_diagnostic_on_line(bufnr, row) and "right_align" or "eol"
+
+  -- Skip the redraw only if nothing changed. Edits can move the extmark,
+  -- so ask Neovim where it is now instead of trusting the cached row.
+  if cache and cache.text == text and cache.pos == pos then
+    local mark = vim.api.nvim_buf_get_extmark_by_id(bufnr, ns, cache.id, {})
+    if mark[1] == row then
+      return
+    end
+  end
 
   local opts = {
     virt_text = { { text, "FunctionContextHint" } },
@@ -490,7 +507,7 @@ local function render(winid, bufnr, row, col)
     opts.id = cache.id
   end
   local id = vim.api.nvim_buf_set_extmark(bufnr, ns, row, 0, opts)
-  last_render[winid] = { bufnr = bufnr, row = row, text = text, id = id }
+  last_render[winid] = { bufnr = bufnr, text = text, pos = pos, id = id }
 end
 
 function M.update()

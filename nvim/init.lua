@@ -16,16 +16,15 @@ if not vim.uv.fs_stat(lazypath) then
   end
 end
 vim.opt.rtp:prepend(lazypath)
-
 -- Core config, must run before plugins
 require("core.options")
 require("core.keymaps")
 require("core.snippets")
-
 -- Plugins
 require("lazy").setup({
   spec = {
     { import = "plugins.alpha" },
+    -- { import = "plugins.context_hint" },
     { import = "plugins.autocompletion" },
     { import = "plugins.colortheme-switcher" },
     { import = "plugins.comments" },
@@ -35,6 +34,7 @@ require("lazy").setup({
     { import = "plugins.noice" },
     { import = "plugins.gitsigns" },
     { import = "plugins.indent-blankline" },
+    { import = "plugins.lazygit" },
     { import = "plugins.lualine" },
     { import = "plugins.lsp" },
     { import = "plugins.none-ls" },
@@ -50,10 +50,10 @@ require("lazy").setup({
     { import = "plugins.harpoon2" },
     { import = "plugins.treesitter-textobjects" },
   },
-	rocks = {
-		enabled = true,
-		hererocks = true,
-	},
+  rocks = {
+    enabled = true,
+    hererocks = true,
+  },
   change_detection = {
     enabled = true,
     notify = false,
@@ -93,6 +93,8 @@ require("lazy").setup({
     },
   },
 })
+
+require("core.context_hint").setup()
 
 -- Restore cursor position on file open
 vim.api.nvim_create_autocmd("BufReadPost", {

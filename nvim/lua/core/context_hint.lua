@@ -1,5 +1,5 @@
 local M = {}
-local ns = vim.api.nvim_create_namespace("function_context_hint")
+local ns = vim.api.nvim_create_namespace("context_hint")
 
 local MAX_SEGMENTS = 6
 local MAX_NAME_LEN = 30

@@ -90,12 +90,6 @@ return {
         end, "Signature Help", "i")
 
         -- Diagnostics
-        map("[d", function()
-          vim.diagnostic.jump({ count = -1 })
-        end, "Prev Diagnostic")
-        map("]d", function()
-          vim.diagnostic.jump({ count = 1 })
-        end, "Next Diagnostic")
         map("[e", function()
           vim.diagnostic.jump({ count = -1, severity = vim.diagnostic.severity.ERROR })
         end, "Prev Error")
@@ -171,39 +165,39 @@ return {
       },
 
       -- Python
-      basedpyright = {
-        settings = {
-          python = {
-            pythonPath = (function()
-              local venv = vim.fn.getcwd() .. "/.venv/bin/python"
-              if vim.fn.executable(venv) == 1 then
-                return venv
-              end
-              return vim.fn.exepath("python3")
-            end)(),
-            analysis = {
-              typeCheckingMode = "standard",
-              diagnosticMode = "workspace",
-              autoSearchPaths = true,
-              useLibraryCodeForTypes = true,
-              inlayHints = {
-                variableTypes = true,
-                functionReturnTypes = true,
-                callArgumentNames = true,
-                pytestParameters = true,
-              },
-            },
-          },
-        },
-      },
+      -- basedpyright = {
+      --   settings = {
+      --     python = {
+      --       pythonPath = (function()
+      --         local venv = vim.fn.getcwd() .. "/.venv/bin/python"
+      --         if vim.fn.executable(venv) == 1 then
+      --           return venv
+      --         end
+      --         return vim.fn.exepath("python3")
+      --       end)(),
+      --       analysis = {
+      --         typeCheckingMode = "standard",
+      --         diagnosticMode = "workspace",
+      --         autoSearchPaths = true,
+      --         useLibraryCodeForTypes = true,
+      --         inlayHints = {
+      --           variableTypes = true,
+      --           functionReturnTypes = true,
+      --           callArgumentNames = true,
+      --           pytestParameters = true,
+      --         },
+      --       },
+      --     },
+      --   },
+      -- },
 
-      ruff = {
-        on_attach = function(client)
-          client.server_capabilities.hoverProvider = false
-          client.server_capabilities.documentFormattingProvider = false
-          client.server_capabilities.documentRangeFormattingProvider = false
-        end,
-      },
+      -- ruff = {
+      --   on_attach = function(client)
+      --     client.server_capabilities.hoverProvider = false
+      --     client.server_capabilities.documentFormattingProvider = false
+      --     client.server_capabilities.documentRangeFormattingProvider = false
+      --   end,
+      -- },
 
       -- C / C++
       -- clangd = {
@@ -248,7 +242,7 @@ return {
       --     },
       --   },
       -- },
-
+      --
       -- .NET / C# (requires Mono on Linux/macOS for full functionality)
       -- omnisharp = {
       --   cmd = { "omnisharp" },
@@ -356,7 +350,7 @@ return {
       --     },
       --   },
       -- },
-
+      --
       -- Zig
       -- zls = {},
 
@@ -365,7 +359,7 @@ return {
 
       -- PHP
       -- intelephense = {},
-
+      --
       -- PowerShell
       -- powershell_es = {
       --   bundle_path = vim.fn.stdpath("data") .. "/mason/packages/powershell-editor-services",
@@ -377,8 +371,9 @@ return {
       -- emmet_ls = {
       --   filetypes = { "html", "css", "scss", "javascriptreact", "typescriptreact", "vue" },
       -- },
+       
       -- eslint = { settings = { workingDirectory = { mode = "auto" } } },
-      --
+
       -- tailwindcss = {
       --   filetypes = {
       --     "html",
@@ -395,11 +390,11 @@ return {
       -- },
 
       -- Shell
-      bashls = {
-        settings = {
-          bashIde = { globPattern = "**/*@(.sh|.bash|.zsh|.command)" },
-        },
-      },
+      -- bashls = {
+      --   settings = {
+      --     bashIde = { globPattern = "**/*@(.sh|.bash|.zsh|.command)" },
+      --   },
+      -- },
 
       -- Data / Config formats
       yamlls = {

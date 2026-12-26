@@ -17,18 +17,19 @@ return {
       ensure_installed = {
         "prettier", -- JS / TS / HTML / CSS / JSON / YAML / Markdown
         "stylua", -- Lua
-        "ruff", -- Python (format only here; linting owned by the ruff LSP client)
         "shfmt", -- Shell
         "hadolint", -- Dockerfile
-       -- "gofumpt",
-       -- "goimports",
-       -- "sqlfluff",
+        -- "ruff", -- Python (format only here; linting owned by the ruff LSP client)
+        -- "gofumpt",
+        -- "goimports",
+        -- "sqlfluff",
       },
       automatic_installation = true,
     })
 
     -- Sources
     null_ls.setup({
+      border = "rounded",
       default_timeout = 5000,
       debug = false,
 
@@ -145,7 +146,9 @@ return {
     vim.api.nvim_create_autocmd("BufWritePre", {
       group = fmt_augroup,
       callback = function(args)
-        if fmt_enabled then
+        local big_markdown = vim.bo[args.buf].filetype == "markdown" and vim.api.nvim_buf_line_count(args.buf) > 5000
+
+        if fmt_enabled and not big_markdown then
           format(args.buf)
         end
       end,
@@ -185,7 +188,11 @@ return {
 
     vim.keymap.set("n", "<leader>tf", function()
       fmt_enabled = not fmt_enabled
-      vim.notify("Format-on-save " .. (fmt_enabled and "enabled" or "disabled"), vim.log.levels.INFO)
+      vim.notify(
+        "Format-on-save " .. (fmt_enabled and "enabled" or "disabled"),
+        vim.log.levels.INFO,
+        { title = "none-ls" }
+      )
     end, { desc = "None-ls: toggle format-on-save" })
 
     vim.keymap.set({ "n", "v" }, "<leader>lf", function()

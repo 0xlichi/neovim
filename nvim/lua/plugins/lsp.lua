@@ -8,6 +8,8 @@ return {
       opts = {
         ui = {
           border = "rounded",
+          width = 0.8,
+          height = 0.8,
           icons = { package_installed = "✓", package_pending = "➜", package_uninstalled = "✗" },
         },
       },
@@ -16,7 +18,10 @@ return {
     "hrsh7th/cmp-nvim-lsp",
     {
       "j-hui/fidget.nvim",
-      opts = { notification = { window = { winblend = 0 } } },
+      opts = {
+        progress = { display = { done_icon = "✓" } },
+        notification = { window = { winblend = 0, border = "rounded" } },
+      },
     },
   },
 
@@ -30,12 +35,13 @@ return {
       underline = true,
       update_in_insert = false,
       severity_sort = true,
+      virtual_text = false, -- tiny-inline-diagnostic draws inline messages
       signs = {
         text = {
-          [vim.diagnostic.severity.ERROR] = " ",
-          [vim.diagnostic.severity.WARN] = " ",
-          [vim.diagnostic.severity.HINT] = " ",
-          [vim.diagnostic.severity.INFO] = " ",
+          [vim.diagnostic.severity.ERROR] = "\u{ea87}",
+          [vim.diagnostic.severity.WARN] = "\u{ea6c}",
+          [vim.diagnostic.severity.HINT] = "\u{ea61}",
+          [vim.diagnostic.severity.INFO] = "\u{ea74}",
         },
       },
       float = {
@@ -350,7 +356,7 @@ return {
       --     },
       --   },
       -- },
-      --
+
       -- Zig
       -- zls = {},
 
@@ -371,7 +377,7 @@ return {
       -- emmet_ls = {
       --   filetypes = { "html", "css", "scss", "javascriptreact", "typescriptreact", "vue" },
       -- },
-       
+
       -- eslint = { settings = { workingDirectory = { mode = "auto" } } },
 
       -- tailwindcss = {
@@ -390,11 +396,11 @@ return {
       -- },
 
       -- Shell
-      -- bashls = {
-      --   settings = {
-      --     bashIde = { globPattern = "**/*@(.sh|.bash|.zsh|.command)" },
-      --   },
-      -- },
+      bashls = {
+        settings = {
+          bashIde = { globPattern = "**/*@(.sh|.bash|.zsh|.command)" },
+        },
+      },
 
       -- Data / Config formats
       yamlls = {
@@ -402,6 +408,8 @@ return {
           yaml = { keyOrdering = false },
         },
       },
+
+      -- JSON
       jsonls = {},
 
       -- Containers

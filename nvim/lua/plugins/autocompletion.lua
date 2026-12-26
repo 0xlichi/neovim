@@ -32,7 +32,7 @@ return {
         cmp.setup({
           completion = { autocomplete = on and { cmp.TriggerEvent.TextChanged } or false },
         })
-        vim.notify("cmp auto-complete " .. (on and "ON" or "OFF"))
+        vim.notify("Auto-complete " .. (on and "enabled" or "disabled"), vim.log.levels.INFO, { title = "cmp" })
       end,
       desc = "Toggle cmp auto-complete",
     },
@@ -63,41 +63,37 @@ return {
     local luasnip = require("luasnip")
     local compare = require("cmp.config.compare")
 
-    local set_hl = vim.api.nvim_set_hl
+    -- Highlights follow the active colorscheme, so every Themery theme works
     local function define_cmp_hls()
-      set_hl(0, "CmpNormal", { bg = "#1a1b2e" })
-      set_hl(0, "CmpBorder", { fg = "#7dcfff" })
-      set_hl(0, "CmpSel", { bg = "#2d3f76", bold = true })
-      set_hl(0, "CmpGhostText", { link = "Comment", default = true })
-
-      local kind_hl = {
-        CmpItemKindFunction = "#7aa2f7",
-        CmpItemKindMethod = "#7aa2f7",
-        CmpItemKindConstructor = "#7aa2f7",
-        CmpItemKindVariable = "#c0caf5",
-        CmpItemKindField = "#c0caf5",
-        CmpItemKindProperty = "#c0caf5",
-        CmpItemKindClass = "#e0af68",
-        CmpItemKindInterface = "#e0af68",
-        CmpItemKindStruct = "#e0af68",
-        CmpItemKindModule = "#e0af68",
-        CmpItemKindEnum = "#e0af68",
-        CmpItemKindEnumMember = "#9ece6a",
-        CmpItemKindKeyword = "#bb9af7",
-        CmpItemKindOperator = "#bb9af7",
-        CmpItemKindSnippet = "#9ece6a",
-        CmpItemKindText = "#9ece6a",
-        CmpItemKindValue = "#9ece6a",
-        CmpItemKindConstant = "#ff9e64",
-        CmpItemKindFile = "#c0caf5",
-        CmpItemKindFolder = "#c0caf5",
-        CmpItemKindReference = "#c0caf5",
-        CmpItemKindUnit = "#ff9e64",
-        CmpItemKindEvent = "#ff9e64",
-        CmpItemKindTypeParameter = "#e0af68",
+      local links = {
+        CmpNormal = "NormalFloat",
+        CmpBorder = "FloatBorder",
+        CmpSel = "PmenuSel",
+        CmpGhostText = "Comment",
+        CmpItemAbbrMatch = "Special",
+        CmpItemAbbrMatchFuzzy = "Special",
+        CmpItemAbbrDeprecated = "Comment",
+        CmpItemMenu = "Comment",
       }
-      for group, fg in pairs(kind_hl) do
-        set_hl(0, group, { fg = fg, default = true })
+
+      local kind_links = {
+        Function = { "Function", "Method", "Constructor" },
+        Identifier = { "Variable", "Field", "Property", "Reference" },
+        Type = { "Class", "Interface", "Struct", "Module", "Enum", "TypeParameter" },
+        Keyword = { "Keyword", "Operator" },
+        String = { "Snippet", "Text", "Value" },
+        Constant = { "Constant", "EnumMember", "Unit", "Event", "Color" },
+        Directory = { "File", "Folder" },
+      }
+
+      for target, kinds in pairs(kind_links) do
+        for _, kind in ipairs(kinds) do
+          links["CmpItemKind" .. kind] = target
+        end
+      end
+
+      for group, target in pairs(links) do
+        vim.api.nvim_set_hl(0, group, { link = target })
       end
     end
 
@@ -116,33 +112,33 @@ return {
     })
     require("luasnip.loaders.from_vscode").lazy_load()
 
-    -- Icons
+    -- Icons (Nerd Font codicons, written as escapes so copy/paste can't drop them)
     local kind_icons = {
-      Text = "󰉿",
-      Method = "󰊕",
-      Function = "󰊕",
-      Constructor = "",
-      Field = "󰇽",
-      Variable = "󰆧",
-      Class = "󰌗",
-      Interface = "",
-      Module = "",
-      Property = "",
-      Unit = "",
-      Value = "󰎠",
-      Enum = "",
-      Keyword = "󰌋",
-      Snippet = "",
-      Color = "󰏘",
-      File = "󰈙",
-      Reference = "",
-      Folder = "󰉋",
-      EnumMember = "",
-      Constant = "󰇽",
-      Struct = "",
-      Event = "",
-      Operator = "󰆕",
-      TypeParameter = "󰊄",
+      Text = "\u{ea93}",
+      Method = "\u{ea8c}",
+      Function = "\u{ea8c}",
+      Constructor = "\u{ea8c}",
+      Field = "\u{eb5f}",
+      Variable = "\u{ea88}",
+      Class = "\u{eb5b}",
+      Interface = "\u{eb61}",
+      Module = "\u{ea8b}",
+      Property = "\u{eb65}",
+      Unit = "\u{ea96}",
+      Value = "\u{ea95}",
+      Enum = "\u{ea95}",
+      Keyword = "\u{eb62}",
+      Snippet = "\u{eb66}",
+      Color = "\u{eb5c}",
+      File = "\u{ea7b}",
+      Reference = "\u{ea94}",
+      Folder = "\u{ea83}",
+      EnumMember = "\u{eb5e}",
+      Constant = "\u{eb5d}",
+      Struct = "\u{ea91}",
+      Event = "\u{ea86}",
+      Operator = "\u{eb64}",
+      TypeParameter = "\u{ea92}",
     }
 
     local source_labels = {
@@ -159,6 +155,13 @@ return {
     local function has_words_before()
       local line, col = unpack(vim.api.nvim_win_get_cursor(0))
       return col ~= 0 and vim.api.nvim_buf_get_lines(0, line - 1, line, true)[1]:sub(col, col):match("%s") == nil
+    end
+
+    local function truncate(text, max)
+      if text and vim.fn.strchars(text) > max then
+        return vim.fn.strcharpart(text, 0, max - 1) .. "…"
+      end
+      return text
     end
 
     -- Insert-mode completion
@@ -185,13 +188,14 @@ return {
           border = "rounded",
           winhighlight = "Normal:CmpNormal,FloatBorder:CmpBorder,CursorLine:CmpSel,Search:None",
           col_offset = -3,
-          side_padding = 1,
+          side_padding = 0,
           scrollbar = false,
         }),
         documentation = cmp.config.window.bordered({
           border = "rounded",
-          winhighlight = "Normal:CmpNormal,FloatBorder:CmpBorder",
-          side_padding = 1,
+          winhighlight = "Normal:CmpNormal,FloatBorder:CmpBorder,Search:None",
+          max_width = 80,
+          max_height = 20,
           scrollbar = false,
         }),
       },
@@ -263,17 +267,16 @@ return {
         },
       }),
 
+      -- Layout: [icon]  name  Kind · Source
       formatting = {
         fields = { "kind", "abbr", "menu" },
         expandable_indicator = true,
         format = function(entry, item)
-          item.kind = string.format(" %s %s", kind_icons[item.kind] or "", item.kind)
-          item.menu = string.format("[%s]", source_labels[entry.source.name] or entry.source.name)
-          local MAX = 40
-          if vim.fn.strchars(item.abbr) > MAX then
-            item.abbr = vim.fn.strcharpart(item.abbr, 0, MAX) .. "…"
-          end
-
+          local kind = item.kind
+          local source = source_labels[entry.source.name] or entry.source.name
+          item.kind = " " .. (kind_icons[kind] or " ") .. " "
+          item.abbr = truncate(item.abbr, 40)
+          item.menu = string.format("  %s · %s", kind, source)
           return item
         end,
       },

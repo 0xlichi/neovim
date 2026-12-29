@@ -189,6 +189,18 @@ return {
       color = { fg = c.yellow, gui = "bold" },
     }
 
+    -- Macro recording indicator, shown at any window width
+    local recording = {
+      function()
+        local reg = vim.fn.reg_recording()
+        if reg == "" then
+          return ""
+        end
+        return "󰑋 REC @" .. reg
+      end,
+      color = { fg = c.bg, bg = c.red, gui = "bold" },
+    }
+
     require("lualine").setup({
       options = {
         icons_enabled = true,
@@ -204,7 +216,7 @@ return {
         lualine_a = { mode },
         lualine_b = { branch, diff },
         lualine_c = { file, diagnostics },
-        lualine_x = { lsp_status, search_count, filesize, encoding, filetype },
+        lualine_x = { recording, lsp_status, search_count, filesize, encoding, filetype },
         lualine_y = { "progress" },
         lualine_z = { "location" },
       },
@@ -218,6 +230,28 @@ return {
       },
       tabline = {},
       extensions = { "fugitive", "neo-tree", "lazy", "toggleterm", "trouble", "man" },
+    })
+
+    -- Refresh and notify when macro recording starts or stops
+    local group = vim.api.nvim_create_augroup("LualineMacro", { clear = true })
+
+    vim.api.nvim_create_autocmd("RecordingEnter", {
+      group = group,
+      callback = function()
+        require("lualine").refresh()
+        vim.notify("Recording @" .. vim.fn.reg_recording(), vim.log.levels.INFO)
+      end,
+    })
+
+    vim.api.nvim_create_autocmd("RecordingLeave", {
+      group = group,
+      callback = function()
+        local reg = vim.fn.reg_recording() -- still set during this event
+        vim.schedule(function()
+          require("lualine").refresh()
+          vim.notify("Recorded @" .. reg, vim.log.levels.INFO)
+        end)
+      end,
     })
   end,
 }

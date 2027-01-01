@@ -1,5 +1,38 @@
 local current_index = 0
 
+local function remove_current_file()
+  local list = require("harpoon"):list()
+  local name = list.config.create_list_item(list.config).value
+  local item, index = list:get_by_value(name)
+
+  if not item then
+    vim.notify("File is not in Harpoon", vim.log.levels.WARN)
+    return
+  end
+
+  -- collect every other entry, skipping empty slots
+  local remaining = {}
+  for i = 1, list:length() do
+    local entry = list:get(i)
+    if entry and i ~= index then
+      table.insert(remaining, entry)
+    end
+  end
+
+  -- rebuild the list so the numbering stays continuous
+  list:clear()
+  for _, entry in ipairs(remaining) do
+    list:add(entry)
+  end
+
+  -- keep <leader>hn pointing at the right place
+  if index <= current_index then
+    current_index = current_index - 1
+  end
+
+  vim.notify("Removed from Harpoon: " .. item.value, vim.log.levels.INFO)
+end
+
 local keys = {
   {
     "<leader>hh",
@@ -8,6 +41,11 @@ local keys = {
       vim.notify("Added to Harpoon", vim.log.levels.INFO)
     end,
     desc = "add file to harpoon",
+  },
+  {
+    "<leader>hd",
+    remove_current_file,
+    desc = "remove current file from harpoon",
   },
   {
     "<leader>hl",

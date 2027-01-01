@@ -81,8 +81,7 @@ return {
 
         -- Actions
         map("<leader>rn", lsp.buf.rename, "Rename Symbol")
-        map("<leader>ca", lsp.buf.code_action, "Code Action")
-        map("<leader>ca", lsp.buf.code_action, "Code Action", "v")
+        map("<leader>ca", lsp.buf.code_action, "Code Action", { "n", "v" })
 
         -- Hover & Signature
         map("K", function()
@@ -107,6 +106,7 @@ return {
 
         -- Document Highlight
         if client and client:supports_method(methods.textDocument_documentHighlight) then
+          api.nvim_clear_autocmds({ group = highlight_group, buffer = buf })
           api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
             buffer = buf,
             group = highlight_group,
@@ -121,8 +121,10 @@ return {
 
         -- Inlay Hints
         if client and client:supports_method(methods.textDocument_inlayHint) then
+          lsp.inlay_hint.enable(true, { bufnr = buf })
+
           map("<leader>th", function()
-            vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = buf }), { bufnr = buf })
+            lsp.inlay_hint.enable(not lsp.inlay_hint.is_enabled({ bufnr = buf }), { bufnr = buf })
           end, "Toggle Inlay Hints")
         end
 
@@ -130,10 +132,16 @@ return {
         if client and client:supports_method(methods.textDocument_codeLens) then
           map("<leader>cl", lsp.codelens.run, "Run Code Lens")
 
-          api.nvim_create_autocmd({ "BufEnter", "BufWritePost" }, {
+          local lens_group = api.nvim_create_augroup("LspCodeLens" .. buf, { clear = true })
+          local function refresh()
+            lsp.codelens.refresh({ bufnr = buf })
+          end
+          api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "InsertLeave" }, {
             buffer = buf,
-            callback = vim.lsp.codelens.refresh,
+            group = lens_group,
+            callback = refresh,
           })
+          refresh()
         end
       end,
     })
@@ -181,6 +189,8 @@ return {
       --         end
       --         return vim.fn.exepath("python3")
       --       end)(),
+      --     },
+      --     basedpyright = {
       --       analysis = {
       --         typeCheckingMode = "standard",
       --         diagnosticMode = "workspace",
@@ -196,7 +206,6 @@ return {
       --     },
       --   },
       -- },
-
       -- ruff = {
       --   on_attach = function(client)
       --     client.server_capabilities.hoverProvider = false
@@ -219,7 +228,7 @@ return {
       --   filetypes = { "c", "cpp", "objc", "objcpp", "cuda", "proto" },
       -- },
 
-      -- Assembly (NASM / GAS / GO / ARM / RISC-V — via cargo install asm-lsp)
+      -- Assembly (NASM / GAS / GO / ARM / RISC-V, via cargo install asm-lsp)
       -- asm_lsp = {
       --   filetypes = { "asm", "vmasm" },
       -- },
@@ -232,10 +241,8 @@ return {
       --         allFeatures = true,
       --         buildScripts = { enable = true },
       --       },
-      --       checkOnSave = {
-      --         command = "clippy",
-      --         allTargets = true,
-      --       },
+      --       checkOnSave = true,
+      --       check = { command = "clippy", allTargets = true },
       --       procMacro = { enable = true },
       --       inlayHints = {
       --         bindingModeHints = { enable = false },
@@ -248,7 +255,7 @@ return {
       --     },
       --   },
       -- },
-      --
+
       -- .NET / C# (requires Mono on Linux/macOS for full functionality)
       -- omnisharp = {
       --   cmd = { "omnisharp" },
@@ -294,54 +301,23 @@ return {
       --     gopls = {
       --       gofumpt = true,
       --       staticcheck = true,
-      --       vulncheck = "Imports",
-      --       usePlaceholders = false,
-      --       completeFunctionCalls = true,
-      --       matcher = "Fuzzy",
       --       semanticTokens = true,
+      --       usePlaceholders = true,
+      --       vulncheck = "Imports",
       --       diagnosticsDelay = "500ms",
       --
       --       analyses = {
-      --         unusedparams = true,
-      --         unusedvariable = true,
       --         shadow = true,
-      --         nilness = true,
-      --         useany = true,
-      --         appends = true,
-      --         assign = true,
-      --         atomic = true,
-      --         bools = true,
-      --         composites = true,
-      --         copylocks = true,
-      --         defers = true,
-      --         deprecated = true,
-      --         errorsas = true,
-      --         httpresponse = true,
-      --         infertypeargs = true,
-      --         loopclosure = true,
-      --         lostcancel = true,
-      --         printf = true,
-      --         slog = true,
-      --         sortslice = true,
-      --         stdversion = true,
-      --         stringintconv = true,
-      --         testinggoroutine = true,
-      --         timeformat = true,
-      --         unmarshal = true,
-      --         unreachable = true,
-      --         unusedresult = true,
-      --         waitgroup = true,
       --       },
       --
       --       codelenses = {
       --         generate = true,
       --         regenerate_cgo = true,
+      --         run_govulncheck = true,
       --         tidy = true,
       --         upgrade_dependency = true,
       --         vendor = true,
-      --         vulncheck = true,
       --         test = true,
-      --         gc_details = false,
       --       },
       --
       --       hints = {
@@ -350,7 +326,7 @@ return {
       --         compositeLiteralTypes = true,
       --         constantValues = true,
       --         functionTypeParameters = true,
-      --         parameterNames = false,
+      --         parameterNames = true,
       --         rangeVariableTypes = true,
       --       },
       --     },
@@ -365,7 +341,7 @@ return {
 
       -- PHP
       -- intelephense = {},
-      --
+
       -- PowerShell
       -- powershell_es = {
       --   bundle_path = vim.fn.stdpath("data") .. "/mason/packages/powershell-editor-services",
@@ -409,7 +385,6 @@ return {
         },
       },
 
-      -- JSON
       jsonls = {},
 
       -- Containers

@@ -47,6 +47,7 @@ require("lazy").setup({
     { import = "plugins.debug" },
     { import = "plugins.twilight" },
     { import = "plugins.harpoon2" },
+    { import = "plugins.symbol-usage" },
     { import = "plugins.treesitter-textobjects" },
   },
   rocks = {

@@ -1,3 +1,23 @@
+local hint_state_file = vim.fn.stdpath("state") .. "/lsp_inlay_hints"
+
+local function load_hints()
+  local f = io.open(hint_state_file, "r")
+  if not f then
+    return true -- default: hints on
+  end
+  local v = f:read("*l")
+  f:close()
+  return v ~= "off"
+end
+
+local function save_hints(on)
+  local f = io.open(hint_state_file, "w")
+  if f then
+    f:write(on and "on" or "off")
+    f:close()
+  end
+end
+
 return {
   "neovim/nvim-lspconfig",
   event = { "BufReadPre", "BufNewFile" },
@@ -121,10 +141,13 @@ return {
 
         -- Inlay Hints
         if client and client:supports_method(methods.textDocument_inlayHint) then
-          lsp.inlay_hint.enable(true, { bufnr = buf })
+          lsp.inlay_hint.enable(load_hints(), { bufnr = buf })
 
           map("<leader>th", function()
-            lsp.inlay_hint.enable(not lsp.inlay_hint.is_enabled({ bufnr = buf }), { bufnr = buf })
+            local on = not load_hints()
+            save_hints(on)
+            lsp.inlay_hint.enable(on)
+            vim.notify("Inlay hints " .. (on and "enabled" or "disabled"), vim.log.levels.INFO, { title = "LSP" })
           end, "Toggle Inlay Hints")
         end
 
@@ -305,11 +328,9 @@ return {
       --       usePlaceholders = true,
       --       vulncheck = "Imports",
       --       diagnosticsDelay = "500ms",
-      --
       --       analyses = {
       --         shadow = true,
       --       },
-      --
       --       codelenses = {
       --         generate = true,
       --         regenerate_cgo = true,
@@ -319,7 +340,6 @@ return {
       --         vendor = true,
       --         test = true,
       --       },
-      --
       --       hints = {
       --         assignVariableTypes = true,
       --         compositeLiteralFields = true,
